@@ -1,0 +1,50 @@
+{
+"opening_range_breakout": {
+"verdict": "PROMISING",
+"trials": 9,
+"reported_total": 8802.5
+},
+"momentum_intradiario": {
+"verdict": "PROMISING",
+"trials": 18,
+"reported_total": 5958.5
+},
+"reteste_abertura": {
+"verdict": "PROMISING",
+"trials": 21,
+"reported_total": 2744.36
+},
+"direcao_do_dia": {
+"verdict": "PROMISING",
+"trials": 22,
+"reported_total": 5670.2
+},
+"skill_orb": {
+"verdict": "REJECTED",
+"trials": 26,
+"reported_total": -2914.5
+}
+} 
+dias em comum: 636 (2023-07-20 a 2026-02-04), tentativas: 26
+                        R$/dia  R$/mes  meses+  sharpe_ano       DD   DSR  x p/ 250/dia  DD nesse tamanho  pior mes nesse tam.  R$/mes liq. IR
+opening_range_breakout   13.84  275.08    0.59        1.07 -4361.50  0.38         18.06         -78781.99            -37652.43         3969.81
+momentum_intradiario      9.37  186.20    0.78        1.61 -1500.00  0.72         26.68         -40026.85             -9312.91         3959.66
+reteste_abertura          4.32   85.76    0.59        1.20 -1039.44  0.46         57.94         -60222.04            -26617.42         3975.00
+direcao_do_dia            8.92  177.19    0.69        1.34 -1236.24  0.55         28.04         -34665.82            -19565.56         3975.00
+skill_orb                -4.58  -91.08    0.41       -0.91 -4857.50  0.00           NaN               NaN                  NaN            0.00
+MISTURA promissoras      36.44  724.24    0.66        1.81 -3979.48  0.81          6.86         -27301.92            -10696.48         3975.00
+MISTURA todas            31.86  633.16    0.66        1.46 -3945.98  0.62          7.85         -30966.34            -12038.95         3975.00
+
+correlacao
+                         opening_range_breakout  momentum_intradiario  reteste_abertura  direcao_do_dia
+opening_range_breakout                    1.00                  0.24              0.08            0.44
+momentum_intradiario                      0.24                  1.00              0.05            0.26
+reteste_abertura                          0.08                  0.05              1.00            0.08
+direcao_do_dia                            0.44                  0.26              0.08            1.00
+
+por ano (1 contrato cada)
+       opening_range_breakout  momentum_intradiario  reteste_abertura  direcao_do_dia  MISTURA
+2023                  1108.0                 850.0            -813.0           345.0   1491.0
+2024                  3170.0                2745.0            2256.0          1742.0   9913.0
+2025                   942.0                2082.0            1085.0          2847.0   6955.0
+2026                  3583.0                 282.0             216.0           736.0   4817.0
