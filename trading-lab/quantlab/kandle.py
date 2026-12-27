@@ -107,17 +107,29 @@ def run_backtest(csv: Path, script: str, out_dir: Path, mintick: float) -> pd.Da
     for c in ("entryTime", "exitTime"):
         tr[c] = pd.to_datetime(tr[c]).dt.tz_localize(None)
     tr["side"] = tr["direction"].map({"long": 1, "short": -1})
+    summ = json.loads((out_dir / "summary.json").read_text())
+    tr.attrs["total_trades"] = summ.get("totalTrades")
+    tr.attrs["net_profit"] = summ.get("summary", {}).get("netProfit")
     return tr
 
 
 def compare(ours: pd.DataFrame, theirs: pd.DataFrame, tol: float = 1e-6) -> dict:
-    """Match trades by entry time; report counts and price mismatches."""
+    """Match trades by entry time; report counts and price mismatches.
+
+    Kandle's runner exports only the LAST 500 trades, so per-trade matching
+    covers that window and the whole period is checked through Kandle's
+    summary (trade count and net profit, zero-cost runs with qty 1)."""
+    totals = {"kandle_total_trades": theirs.attrs.get("total_trades"), "ours_total_trades": int(len(ours)),
+              "kandle_net_profit": theirs.attrs.get("net_profit"),
+              "ours_net_profit": round(float((ours["side"] * (ours["exit"] - ours["entry"])).sum()), 6)}
+    if len(theirs):
+        ours = ours[ours["entry_time"] >= theirs["entryTime"].min()]
     a = ours.set_index("entry_time")[["side", "entry", "exit", "exit_time"]]
     b = theirs.set_index("entryTime")[["side", "entryPrice", "exitPrice", "exitTime"]].rename(columns={"side": "k_side"})
     both = a.join(b, how="inner")
     bad = both[(both["side"] != both["k_side"]) | ((both["entry"] - both["entryPrice"]).abs() > tol)
                | ((both["exit"] - both["exitPrice"]).abs() > tol) | (both["exit_time"] != both["exitTime"])]
-    return {"ours": len(a), "kandle": len(b), "matched": len(both), "mismatched": len(bad),
+    return {**totals, "ours": len(a), "kandle": len(b), "matched": len(both), "mismatched": len(bad),
             "only_ours": [str(x) for x in a.index.difference(b.index)[:10]],
             "only_kandle": [str(x) for x in b.index.difference(a.index)[:10]],
             "examples": json.loads(bad.head(5).to_json(orient="index", date_format="iso", default_handler=str))}

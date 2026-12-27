@@ -164,3 +164,52 @@ def test_path_mode_time_exit_and_gap_entry():
     o = engine.Order(+1, "stop", 102, 1, None, stop=99, target=None)
     t = engine.simulate_orders(day, [o], cm(slip=0.5), mode="path")[0]
     assert t["entry"] == 103.5 and t["reason"] == "time" and t["exit"] == 103.5
+
+
+def test_ut_bot_trail_flips_on_reversal():
+    c = np.r_[np.linspace(100, 120, 30), np.linspace(120, 100, 30)]
+    st = strategies.ut_bot_trail(c, np.full(60, 1.0), key=2.0)
+    assert (st[5:29] < c[5:29]).all() and (st[40:] > c[40:]).all()
+
+
+def test_utbot_position_resets_daily():
+    idx = pd.date_range("2025-03-10 10:00", periods=40, freq="5min").append(pd.date_range("2025-03-11 10:00", periods=40, freq="5min"))
+    c = np.r_[np.linspace(100, 110, 20), np.linspace(110, 100, 20), np.linspace(100, 110, 40)]
+    df = pd.DataFrame({"open": c, "high": c + 0.5, "low": c - 0.5, "close": c, "volume": 1.0}, index=idx)
+    ut = strategies.UTBot(df, key=1.0, atr_n=5, start_min=0, latest="23:00")
+    days = data.to_days(df)
+    d2 = sorted(days)[1]
+    pos = ut(d2, days[d2])
+    assert pos[0] in (0, 1) and set(np.unique(pos)) <= {-1, 0, 1}
+
+
+def test_vwap_revert_fades_stretch():
+    c = np.r_[np.full(10, 100.0), np.full(5, 110.0), np.full(10, 100.0)]
+    day = pd.DataFrame({"open": c, "high": c + 0.1, "low": c - 0.1, "close": c, "volume": 1.0},
+                       index=pd.date_range("2025-03-10 10:00", periods=25, freq="5min"))
+    pos = strategies.VWAPRevert(k=1.0, atr_n=3, start_min=0, latest="23:00")(day.index[0], day)
+    assert pos[10] == -1 and pos[15] == 0   # short on the stretch, out when price is back at VWAP
+
+
+def test_opening_retest_long_signal_and_relative_bracket():
+    # 20 prior days of 100-point ranges -> ADR 100; today: up 40 (>= 0.3 ADR) by 10:00, back to the open at 10:30
+    days = {}
+    for k, d in enumerate(pd.bdate_range("2025-01-01", periods=21)):
+        idx = pd.date_range(f"{d.date()} 09:00", periods=72, freq="5min")
+        base = np.full(len(idx), 1000.0)
+        days[d] = pd.DataFrame({"open": base, "high": base + 50, "low": base - 50, "close": base, "volume": 1.0}, index=idx)
+    d = sorted(days)[-1]
+    idx = days[d].index
+    c = np.full(len(idx), 1010.0)
+    c[:12] = np.linspace(1000, 1040, 12)       # 09:00-09:55 excursion to 1040
+    day = pd.DataFrame({"open": c, "high": c + 2, "low": c - 2, "close": c, "volume": 1.0}, index=idx)
+    day.iloc[0, :4] = [1000, 1002, 999, 1001]
+    i1030 = list(idx.strftime("%H:%M")).index("10:30")
+    day.iloc[i1030, :4] = [1003, 1004, 999, 1006]  # touches the open (1000), closes above
+    days[d] = day
+    strat = strategies.OpeningRetest(days, s=0.25)
+    orders = strat(d, day)
+    assert orders and orders[0].side == 1 and orders[0].start == i1030 + 1
+    assert orders[0].stop_dist == pytest.approx(6 + 25) and orders[0].target_dist == pytest.approx(1042 - 1006)
+    tr = engine.simulate_orders(day, orders, cm())
+    assert len(tr) == 1 and tr[0]["entry"] == day["open"].iloc[i1030 + 1]

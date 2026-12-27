@@ -42,6 +42,16 @@ class Order:
     qty: float = 1.0
     tag: str = ""
     oco: str | None = None
+    stop_dist: float | None = None    # set instead of stop/target to place them relative to the
+    target_dist: float | None = None  # raw fill price (b3-quant-lab convention)
+
+
+def _resolve(o: Order, px: float) -> Order:
+    if o.stop_dist is None and o.target_dist is None:
+        return o
+    from dataclasses import replace
+    return replace(o, stop=None if o.stop_dist is None else px - o.side * o.stop_dist,
+                   target=None if o.target_dist is None else px + o.side * o.target_dist)
 
 
 TRADE_COLS = ["date", "tag", "side", "qty", "entry_time", "entry", "exit_time", "exit", "reason", "gross", "cost", "pnl"]
@@ -125,6 +135,7 @@ def _simulate_path(day: pd.DataFrame, orders: list[Order], cost: CostModel) -> l
             continue
         o, px, k, p_at = fill
         pending = [z for z in pending if z is not o and not (o.oco and z.oco == o.oco)]
+        o = _resolve(o, px)
         s, epx = o.side, px + o.side * slip
         last = n - 1 if o.exit_bar is None else min(o.exit_bar, n - 1)
         res = None
@@ -191,6 +202,7 @@ def simulate_orders(day: pd.DataFrame, orders: Iterable[Order], cost: CostModel,
     for i, o, px in keep:
         if i <= busy_until:
             continue
+        o = _resolve(o, px)
         entry_at_open = o.entry == "next_open" or px == op[i]
         epx = px + o.side * slip
         j, xpx, why = _run_bracket(o, i, epx, op, hi, lo, cl, mode, slip, entry_at_open)
