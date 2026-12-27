@@ -6,13 +6,17 @@ alguém pedir modo real.
 
 ## Como rodar (com o seu export do Profit)
 
-1. Copie a pasta `Precos_WIN_PETR4` para `trading-lab/data/`. Ela não vai para
-   o git, porque o repositório é público.
-2. Rode a pesquisa:
+1. Deixe o export original onde está e não mexa nele. Nesta sessão ele fica em
+   `/home/user/dados_originais/Precos_WIN_PETR4`, somente leitura. O roteiro só lê
+   esse diretório e se recusa a gravar dentro dele.
+2. Rode a pesquisa. Cópias e caches vão para outra pasta (`--work`):
 
 ```bash
-python scripts/run_research.py --data data/Precos_WIN_PETR4 --out results
+python scripts/run_research.py --data /home/user/dados_originais/Precos_WIN_PETR4 --work /home/user/trabalho --out results
 ```
+
+   No início e no fim, o roteiro grava o SHA-256 de cada arquivo original
+   (`results/data_inventory.json`) e para com erro se algum mudou.
 
 3. Gere o relatório:
 

@@ -213,3 +213,12 @@ def test_opening_retest_long_signal_and_relative_bracket():
     assert orders[0].stop_dist == pytest.approx(6 + 25) and orders[0].target_dist == pytest.approx(1042 - 1006)
     tr = engine.simulate_orders(day, orders, cm())
     assert len(tr) == 1 and tr[0]["entry"] == day["open"].iloc[i1030 + 1]
+
+
+def test_manifest_detects_any_change(tmp_path):
+    (tmp_path / "a.csv").write_text("x")
+    m = data.file_manifest(tmp_path)
+    data.assert_untouched(tmp_path, m)
+    (tmp_path / "a.csv").write_text("y")
+    with pytest.raises(RuntimeError):
+        data.assert_untouched(tmp_path, m)

@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from quantlab import adaptive, costs, data, engine, forecast, kandle, regimes, risk, strategies, symreg, validate  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
+WORK = Path("/home/user/trabalho")  # replaced by --work in main()
 GOAL_MONTH = 5000.0
 QTY = {"WIN": 1, "PETR4": 2500}
 TICK = {"WIN": 5.0, "PETR4": 0.01}
@@ -111,10 +112,10 @@ def kandle_parity(sym: str, df: pd.DataFrame, out: Path) -> dict:
     cfg = dict(range_min=30, offset_min=bar_min, buffer=TICK[sym], stop_mult=1.0, target_r=1.5, latest="14:00", exit_at=last_bar)
     cost0 = costs.default_costs(sym, slippage_ticks=0)
     ours = engine.run(days, strategies.ORB(**cfg), cost0, mode="path")
-    csv = kandle.to_kandle_csv(df, out / "raw" / "kandle_bars.csv")
+    csv = kandle.to_kandle_csv(df, WORK / sym / "kandle_bars.csv")
     script = kandle.orb_script(cfg["range_min"], cfg["offset_min"], bar_min, cfg["buffer"], cfg["stop_mult"], cfg["target_r"],
                                cfg["latest"], cfg["exit_at"], 0.0)
-    theirs = kandle.run_backtest(csv, script, out / "raw" / "kandle_out", mintick=TICK[sym])
+    theirs = kandle.run_backtest(csv, script, WORK / sym / "kandle_out", mintick=TICK[sym])
     rep = kandle.compare(ours, theirs, tol=TICK[sym] / 10)
     rep["config"] = cfg
     return rep
@@ -311,7 +312,8 @@ def symbolic_book(days: dict, cost: costs.CostModel, qty: float, seed: int = 0) 
 # ----------------------------------------------------------------------------- main
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", required=True, type=Path)
+    ap.add_argument("--data", required=True, type=Path, help="ORIGINAL export folder; opened read-only, never written")
+    ap.add_argument("--work", type=Path, default=Path("/home/user/trabalho"), help="separate folder for working copies and caches")
     ap.add_argument("--out", default=ROOT / "results", type=Path)
     ap.add_argument("--symbols", nargs="+", default=["WIN", "PETR4"])
     ap.add_argument("--workers", type=int, default=4)
@@ -319,8 +321,16 @@ def main() -> None:
                     help="where adaptive state is saved; point it elsewhere for test runs")
     a = ap.parse_args()
     risk.assert_paper_only()
-    found = discover(a.data)
-    jdump(found, a.out / "data_inventory.json")
+    src = a.data.resolve()
+    for target in (a.out.resolve(), a.work.resolve(), a.checkpoints.resolve()):
+        if target == src or src in target.parents:
+            raise SystemExit(f"refusing to write inside the original export: {target}")
+    a.work.mkdir(parents=True, exist_ok=True)
+    global WORK
+    WORK = a.work
+    manifest = data.file_manifest(src)
+    found = discover(src)
+    jdump({"export_folder": str(src), "sha256": manifest, "files": found}, a.out / "data_inventory.json")
     for sym in a.symbols:
         if sym not in found:
             log(f"{sym}: no files"); continue
@@ -340,7 +350,7 @@ def main() -> None:
         log(f"{sym}: kandle parity {par.get('matched')}/{par.get('ours')} matched, {par.get('mismatched')} mismatched")
         # 3. zoo, three cost scenarios for WIN fee sensitivity
         grid, trades, M = run_zoo(sym, df, workers=a.workers)
-        raw = out / "raw"; raw.mkdir(parents=True, exist_ok=True)
+        raw = a.work / sym; raw.mkdir(parents=True, exist_ok=True)
         M.to_csv(raw / "daily_pnl_matrix.csv")
         summ = {v["id"]: {**{k: v[k] for k in v if k != "id"}, **engine.summary(trades[v["id"]], M.index)} for v in grid}
         jdump(summ, out / "zoo_summary.json")
@@ -384,6 +394,8 @@ def main() -> None:
                "note": "units_for_goal scales a 1-unit book linearly; risk limits and liquidity must be re-checked at that size"},
               out / "goal.json")
         log(f"{sym}: done")
+    data.assert_untouched(src, manifest)
+    log("original export verified unchanged (SHA-256 of every file)")
 
 
 if __name__ == "__main__":

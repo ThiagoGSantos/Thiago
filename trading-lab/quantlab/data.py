@@ -178,3 +178,25 @@ def bar_minutes(df: pd.DataFrame) -> float:
     dt = pd.Series(idx[1:] - idx[:-1]).dt.total_seconds() / 60
     same = idx[1:].normalize() == idx[:-1].normalize()
     return float(np.median(dt[same])) if same.any() else float("nan")
+
+
+def file_manifest(folder: str | Path) -> dict[str, str]:
+    """SHA-256 of every file under folder (relative path -> hash). Read-only."""
+    folder = Path(folder)
+    out = {}
+    for f in sorted(folder.rglob("*")):
+        if f.is_file():
+            h = hashlib.sha256()
+            with f.open("rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 20), b""):
+                    h.update(chunk)
+            out[str(f.relative_to(folder))] = h.hexdigest()
+    return out
+
+
+def assert_untouched(folder: str | Path, before: dict[str, str]) -> None:
+    """Fail loudly if any original export file was added, removed or changed."""
+    after = file_manifest(folder)
+    if after != before:
+        changed = sorted(set(before) ^ set(after) | {k for k in before if after.get(k) != before[k]})
+        raise RuntimeError(f"original export changed during the run: {changed[:10]}")
