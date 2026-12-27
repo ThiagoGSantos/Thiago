@@ -1,0 +1,13 @@
+[project]
+name = "quantlab"
+version = "0.1.0"
+description = "WIN/PETR4 paper-trading research lab (no live trading)"
+requires-python = ">=3.12"
+dependencies = ["numpy", "pandas", "scipy", "scikit-learn", "statsmodels", "optuna", "matplotlib"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

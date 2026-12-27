@@ -1,0 +1,7 @@
+# Price exports stay local: the repo is public and B3/Profit data is not ours to redistribute.
+data/
+results/raw/
+checkpoints/*.tmp
+__pycache__/
+.pytest_cache/
+viewer/vendor/

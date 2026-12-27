@@ -1,0 +1,22 @@
+# Independent risk limits. Strategies cannot read or change this file.
+# mode must stay "paper": the code refuses to run otherwise.
+[global]
+mode = "paper"
+
+[WIN]
+max_qty = 10                 # contracts per order
+max_orders_per_day = 2
+daily_loss_limit = 600.0     # R$; no new entries after the day's closed PnL hits -600
+monthly_loss_limit = 3000.0  # R$; no new entries for the rest of the month
+max_drawdown = 6000.0        # R$ from equity peak -> kill switch (human reset)
+latest_entry = "17:00"
+blocked_dates = []           # add Copom/IPCA/holiday-eve dates you want to skip
+
+[PETR4]
+max_qty = 20000              # shares per order (the user's long-run ceiling)
+max_orders_per_day = 1
+daily_loss_limit = 1500.0
+monthly_loss_limit = 6000.0
+max_drawdown = 12000.0
+latest_entry = "14:00"
+blocked_dates = []           # earnings, data-com and ex-dividend days go here

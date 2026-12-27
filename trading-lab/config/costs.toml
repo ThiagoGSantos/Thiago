@@ -1,0 +1,20 @@
+# Cost parameters. Change here, never inside strategy code.
+# Every number marked UNVERIFIED is swept in the sensitivity report.
+
+[WIN]
+point_value = 0.20          # R$ per index point per contract (contract spec)
+tick = 5.0                  # points
+slippage_ticks = 1.0        # per side on stop/market fills (stress default)
+fee_per_unit_side = 0.30    # R$ per contract per side -- UNVERIFIED, swept 0.00 / 0.30 / 1.00
+fee_rate_side = 0.0
+fee_rate_side_after = 0.0
+brokerage_per_order = 0.0   # zero-brokerage assumption -- UNVERIFIED for your broker
+
+[PETR4]
+point_value = 1.0           # R$ per R$ 1.00 move per share
+tick = 0.01
+slippage_ticks = 1.0
+fee_per_unit_side = 0.0
+fee_rate_side = 0.00023        # B3 0.023% per order until 2027-01-03
+fee_rate_side_after = 0.000234 # B3 0.0234% from 2027-01-04 (ADTV <= R$ 3M), Tarifacao V6.0 p.11
+brokerage_per_order = 0.0   # zero-brokerage assumption -- UNVERIFIED for your broker
