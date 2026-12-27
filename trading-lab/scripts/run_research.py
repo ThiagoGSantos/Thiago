@@ -315,6 +315,8 @@ def main() -> None:
     ap.add_argument("--out", default=ROOT / "results", type=Path)
     ap.add_argument("--symbols", nargs="+", default=["WIN", "PETR4"])
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--checkpoints", type=Path, default=ROOT / "checkpoints",
+                    help="where adaptive state is saved; point it elsewhere for test runs")
     a = ap.parse_args()
     risk.assert_paper_only()
     found = discover(a.data)
@@ -364,7 +366,7 @@ def main() -> None:
             st = adaptive.HedgeState(top, eta=0.5, share=0.02, scale=float(tr[top].abs().mean().mean() or 1.0))
             adaptive.follow_the_leader_replay(tr[top], st)      # warm up on training days
             book = adaptive.follow_the_leader_replay(M.loc[M.index >= first_test, top], st)
-            st.save(ROOT / "checkpoints" / f"hedge_{sym}.json")
+            st.save(a.checkpoints / f"hedge_{sym}.json")
             jdump({"experts": top, "oos": money(book), "final_weights": dict(zip(st.experts, st.weights))}, out / "adaptive.json")
         # 9. independent risk controller on the walk-forward book + goal
         rc = risk.RiskController(ROOT / "config" / "risk.toml", sym, audit_path=out / "risk_audit.jsonl")
